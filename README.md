@@ -1,4 +1,4 @@
-# <img src="public/favicon.svg" width="32" height="32" alt="" /> Me-as-a-Service
+# <sub><img src="public/favicon.svg" width="32" height="32" alt="" /></sub> Me-as-a-Service
 
 **Turn your portfolio into a conversation.** Give visitors a meeting link where they can ask your AI representative about your work, interrupt a spoken answer, or follow up by text. You supply the facts in Markdown and choose how your representative looks.
 
