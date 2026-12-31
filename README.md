@@ -2,9 +2,7 @@
 
 **Turn your portfolio into a conversation.** Give visitors a meeting link where they can ask your AI representative about your work, interrupt a spoken answer, or follow up by text. You supply the facts in Markdown and choose how your representative looks.
 
-[![Watch the Me-as-a-Service voice demo](docs/demo.webp)](docs/demo.mp4?raw=true)
-
-[Watch the 30-second demo (MP4, 1.1 MB)](docs/demo.mp4?raw=true)
+https://github.com/user-attachments/assets/8eafb525-829f-4808-bac7-48acebec22b7
 
 - **Voice or text.** Live transcripts appear alongside the animated avatar. Choose **Chat by text** to skip the microphone, camera and audio playback.
 - **Your own profile.** Start with a fictional accessibility engineer and a Three.js robot. Swap in your own notes, portrait or custom renderer without editing the meeting UI.
