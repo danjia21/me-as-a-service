@@ -3,6 +3,41 @@ import { build } from "../server/app.ts";
 import { settings } from "../server/limits.ts";
 import { greeting, type Provider } from "../server/agent.ts";
 
+// Each mock speech response contains 16-bit mono PCM. A single clip can
+// arrive in multiple reads, each scheduled as a separate audio source.
+const clipBytes = 4800;
+
+async function controlPlayback(page: Page) {
+  const state = await page.evaluateHandle(() => {
+    const pending = new Set<AudioBufferSourceNode>();
+    const playback = {
+      samples: 0,
+      stopped: false,
+      finish() {
+        for (const source of pending) source.dispatchEvent(new Event("ended"));
+        pending.clear();
+      },
+    };
+    AudioBufferSourceNode.prototype.start = function () {
+      playback.samples += this.buffer!.length;
+      pending.add(this);
+    };
+    AudioBufferSourceNode.prototype.stop = function () {
+      if (pending.delete(this)) playback.stopped = true;
+      this.dispatchEvent(new Event("ended"));
+    };
+    return playback;
+  });
+  return {
+    waitForClip: (n: number) =>
+      expect
+        .poll(() => state.evaluate((p) => p.samples))
+        .toBe((n * clipBytes) / 2),
+    finishClip: () => state.evaluate((p) => p.finish()),
+    stopped: () => state.evaluate((p) => p.stopped),
+  };
+}
+
 type Options = {
   permission?: PermissionState;
   voice?: boolean;
@@ -51,7 +86,7 @@ const test = base.extend<{ open: (options?: Options) => Promise<void> }>({
               return { append() {}, commit: () => finish("") };
             },
             async speech() {
-              return { audio: Buffer.alloc(4800), cost: 100 };
+              return { audio: Buffer.alloc(clipBytes), cost: 100 };
             },
             ...provider,
           });
@@ -205,7 +240,7 @@ test("hosted voice speaks the reply and mutes with a warning if live transcripti
       },
       async speech(input) {
         phrases.push(input);
-        return { audio: Buffer.alloc(4800), cost: 100 };
+        return { audio: Buffer.alloc(clipBytes), cost: 100 };
       },
     },
   });
@@ -315,14 +350,6 @@ test.describe("phone speaker", () => {
     await page.addInitScript(() => {
       MediaDevices.prototype.getUserMedia = async () =>
         new AudioContext().createMediaStreamDestination().stream;
-      const clips: AudioBufferSourceNode[] = [];
-      Reflect.set(window, "clips", clips);
-      AudioBufferSourceNode.prototype.start = function () {
-        clips.push(this);
-      };
-      AudioBufferSourceNode.prototype.stop = function () {
-        this.dispatchEvent(new Event("ended"));
-      };
     });
     let streams = 0;
     await open({
@@ -346,6 +373,7 @@ test.describe("phone speaker", () => {
         },
       },
     });
+    const playback = await controlPlayback(page);
     const speech = "**/voice/speech";
     const release = await holdRequest(page, speech);
     const requested = page.waitForRequest(speech);
@@ -357,10 +385,8 @@ test.describe("phone speaker", () => {
       release();
     }
     const status = page.getByRole("status");
-    const clipCount = () =>
-      page.evaluate(() => Reflect.get(window, "clips").length);
     for (const n of [1, 2]) {
-      await expect.poll(clipCount).toBe(n);
+      await playback.waitForClip(n);
       await expect(status).toHaveText("Speaking");
       await expect(
         page.getByRole("log").getByText(greeting, { exact: true }),
@@ -368,15 +394,13 @@ test.describe("phone speaker", () => {
       expect(await page.evaluate(() => Reflect.has(window, "blocks"))).toBe(
         false,
       );
-      await page.evaluate(() =>
-        Reflect.get(window, "clips").at(-1).dispatchEvent(new Event("ended")),
-      );
+      await playback.finishClip();
     }
     await expect(status).toHaveText("Listening");
     expect(streams).toBe(0);
     await audio(0.4, 800);
     await audio(1.6, 0);
-    await expect.poll(clipCount).toBe(3);
+    await playback.waitForClip(3);
     await audio(0.5, 1200);
     await audio(1.6, 0);
     await expect.poll(() => streams).toBe(2);
@@ -992,7 +1016,7 @@ test("hosted voice prepares one sentence ahead without overlapping playback", as
     provider: {
       async speech(input) {
         phrases.push(input);
-        return { audio: Buffer.alloc(4800), cost: 100 };
+        return { audio: Buffer.alloc(clipBytes), cost: 100 };
       },
     },
   });
@@ -1004,29 +1028,15 @@ test("hosted voice prepares one sentence ahead without overlapping playback", as
   });
   await button(page, "Mute microphone").click();
   await join(page);
-  await page.evaluate(() => {
-    const sources: AudioBufferSourceNode[] = [];
-    Reflect.set(window, "sources", sources);
-    AudioBufferSourceNode.prototype.start = function () {
-      sources.push(this);
-    };
-    AudioBufferSourceNode.prototype.stop = function () {
-      Reflect.set(window, "stopped", true);
-      this.dispatchEvent(new Event("ended"));
-    };
-  });
+  const playback = await controlPlayback(page);
   await ask(page, "First. Second. Third.");
   await expect.poll(() => phrases.length).toBe(2);
-  const started = () =>
-    page.evaluate(() => Reflect.get(window, "sources").length);
-  await expect.poll(started).toBe(1);
-  await page.evaluate(() =>
-    Reflect.get(window, "sources")[0].dispatchEvent(new Event("ended")),
-  );
-  await expect.poll(started).toBe(2);
+  await playback.waitForClip(1);
+  await playback.finishClip();
+  await playback.waitForClip(2);
   await expect.poll(() => phrases.length).toBe(3);
   await leave(page);
-  expect(await page.evaluate(() => Reflect.get(window, "stopped"))).toBe(true);
+  expect(await playback.stopped()).toBe(true);
 });
 
 const avatarWorker = "**/avatar.worker*.js";
