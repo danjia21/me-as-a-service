@@ -1,0 +1,10 @@
+name: Alex Morgan
+role: Accessibility Engineer
+greeting: Hi, I’m Alex Morgan’s AI representative. What would you like to know about my work?
+links:
+  - label: LinkedIn
+    url: https://example.org/linkedin
+pronunciations:
+  Waylight: way light
+avatar:
+  type: builtin

@@ -1,0 +1,55 @@
+{
+  "name": "me-as-a-service",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "pnpm start",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && node --test tests/server.test.ts && pnpm build && playwright test",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local server/index.ts",
+    "ask": "node --env-file-if-exists=.env --env-file-if-exists=.env.local tests/live/conversation.ts",
+    "verify": "node --env-file-if-exists=.env --env-file-if-exists=.env.local tests/live/verify.ts",
+    "verify:conversation": "pnpm verify conversation"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.8",
+    "@fontsource-variable/manrope": "^5.2.8",
+    "ajv": "^8.17.1",
+    "fastify": "^5.12.10",
+    "lucide-react": "^0.577.0",
+    "openai": "^7.82.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.188.0",
+    "ws": "^8.23.4",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.0.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "prettier": "^3.9.0",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.50.0",
+    "vite": "^8.0.0"
+  }
+}

@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: me-as-a-service
+    runtime: node
+    plan: starter
+    region: frankfurt
+    numInstances: 1
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: node server/index.ts
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    disk:
+      name: usage
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24.18.0"
+      - key: NODE_ENV
+        value: production
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: PUBLIC_ORIGIN
+        sync: false
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: USAGE_DB_PATH
+        value: /var/data/usage.sqlite
+      - key: HOSTED_VOICE
+        value: "true"
+      - key: VOICE_NAME
+        value: ash
+      - key: DAILY_BUDGET_USD
+        value: "1"
+      - key: MONTHLY_BUDGET_USD
+        value: "10"

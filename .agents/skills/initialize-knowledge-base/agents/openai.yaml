@@ -1,0 +1,4 @@
+interface:
+  display_name: "Initialize Me-as-a-Service Knowledge"
+  short_description: "Bootstrap and refresh the meeting agent’s public notes"
+  default_prompt: "Use $initialize-knowledge-base to turn my résumé and project sources into grounded meeting answers."
